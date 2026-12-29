@@ -57,4 +57,20 @@ async function readGitChanges(root) {
   return out;
 }
 
-module.exports = { readGitChanges };
+async function isGitRepo(root) {
+  try {
+    return (await git(root, ['rev-parse', '--is-inside-work-tree'])).trim() === 'true';
+  } catch {
+    return false;
+  }
+}
+
+async function readHeadFile(root, relPath) {
+  try {
+    return await git(root, ['show', 'HEAD:./' + relPath]);
+  } catch {
+    return '';
+  }
+}
+
+module.exports = { readGitChanges, isGitRepo, readHeadFile };

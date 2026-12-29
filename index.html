@@ -65,6 +65,12 @@
           <p id="recapText" style="margin:0;font-size:18px;font-weight:600;line-height:26px"></p>
           <div id="statRow" style="display:flex;gap:16px;margin-top:4px"></div>
         </div>
+        <div id="excludedCard" style="display:none;background:#ffffff;border:1px solid #efedf1;border-radius:12px;padding:24px;flex-direction:column;gap:12px">
+          <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#434655">Kept private</span>
+          <p style="margin:0;font-size:13px;line-height:19px;color:#434655">These look like secrets, so VibeMap did not send them to the AI.</p>
+          <div id="excludedList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+          <span style="font-size:12px;color:#747686">Names only. Shown on this computer.</span>
+        </div>
         <div style="background:#ffffff;border:1px solid #efedf1;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <h2 style="margin:0;font-size:16px;font-weight:600">Changes by area</h2>
@@ -175,7 +181,7 @@
   </div>
 
   <footer id="pickFooter" style="padding:14px 32px 28px;text-align:center">
-    <span style="font-size:12px;color:#747686">Everything runs on your own computer.</span>
+    <span style="font-size:12px;color:#747686">Scanning is local. With a cloud AI provider, file names, excerpts and diffs are sent to that provider.</span>
   </footer>
 </div>
 <script src="./node_modules/jsplumb/dist/js/jsplumb.min.js"></script>

@@ -398,9 +398,23 @@ function renderDashboard(res) {
     stats.appendChild(s);
   }
   const byChange = new Map((res.changes || []).map((c) => [c.filePath, c.changeType]));
+  renderExcluded(res.excludedSecrets);
   renderChanges(res.summary.fileSummaries, byChange);
   renderMap(res.diagram, res.changes || [], res.summary.fileSummaries || []);
   show('dashScreen');
+}
+
+function renderExcluded(list) {
+  const names = Array.isArray(list) ? list : [];
+  const card = document.getElementById('excludedCard');
+  const wrap = document.getElementById('excludedList');
+  wrap.innerHTML = '';
+  card.style.display = names.length ? 'flex' : 'none';
+  for (const name of names) {
+    const pill = el('span', 'font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#efedf1;color:#434655', name);
+    pill.title = name;
+    wrap.appendChild(pill);
+  }
 }
 
 const ERRORS = {

@@ -4,7 +4,7 @@ const path = require('path');
 const CODE_EXTS = new Set(['.js', '.jsx', '.ts', '.tsx']);
 
 function empty(filePath) {
-  return { filePath, functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [] };
+  return { filePath, functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [], imports: [] };
 }
 
 function walk(node, visit) {
@@ -50,19 +50,27 @@ function extract(src) {
 
 function parseCodeChange(filePath, oldSrc, newSrc) {
   if (!CODE_EXTS.has(path.extname(filePath))) return empty(filePath);
-  let a;
   let b;
   try {
-    a = extract(oldSrc || '');
     b = extract(newSrc || '');
   } catch {
     return empty(filePath);
+  }
+  const imports = [...b.imports];
+  let a = { fns: new Map(), imports: new Set() };
+  if (oldSrc) {
+    try {
+      a = extract(oldSrc);
+    } catch {
+      // ponytail: old source unparseable means function deltas are unknown; keep current imports so the map still has edges.
+      return { filePath, functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: imports, imports, functionsUnknown: true };
+    }
   }
   const functionsAdded = [...b.fns.keys()].filter((k) => !a.fns.has(k));
   const functionsRemoved = [...a.fns.keys()].filter((k) => !b.fns.has(k));
   const functionsModified = [...b.fns.keys()].filter((k) => a.fns.has(k) && a.fns.get(k) !== b.fns.get(k));
   const importsChanged = [...new Set([...a.imports, ...b.imports])].filter((m) => !a.imports.has(m) || !b.imports.has(m));
-  return { filePath, functionsAdded, functionsRemoved, functionsModified, importsChanged };
+  return { filePath, functionsAdded, functionsRemoved, functionsModified, importsChanged, imports };
 }
 
 module.exports = { parseCodeChange };

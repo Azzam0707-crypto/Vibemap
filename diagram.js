@@ -63,7 +63,7 @@ function kindOf(f) {
 
 function buildEdges(files, parsedChanges, extraRefs) {
   const fileSet = new Set(files);
-  const parsed = new Map((parsedChanges || []).map((p) => [p.filePath, p.importsChanged || []]));
+  const parsed = new Map((parsedChanges || []).map((p) => [p.filePath, p.imports || p.importsChanged || []]));
   const edges = [];
   const add = (from, to, kind) => {
     if (!to || to === from || !fileSet.has(to)) return;

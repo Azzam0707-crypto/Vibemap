@@ -21,10 +21,10 @@ test('detects added/removed/modified + imports', () => {
 
 test('non-JS/TS returns empty', () => {
   const p = parseCodeChange('README.md', OLD, NEW);
-  expect(p).toEqual({ filePath: 'README.md', functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [] });
+  expect(p).toEqual({ filePath: 'README.md', functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [], imports: [] });
 });
 
 test('identical code yields empty', () => {
   const p = parseCodeChange('x.js', OLD, OLD);
-  expect(p).toEqual({ filePath: 'x.js', functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [] });
+  expect(p).toEqual({ filePath: 'x.js', functionsAdded: [], functionsRemoved: [], functionsModified: [], importsChanged: [], imports: ['a'] });
 });
