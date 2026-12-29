@@ -2,20 +2,60 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 
-function git(cwd, args) {
+// The scanned folder is untrusted: its git config, hooks and files must never choose a program to run.
+// Windows looks in the working directory first, so resolve git from PATH only.
+function findGit() {
+  const name = process.platform === 'win32' ? 'git.exe' : 'git';
+  for (const dir of String(process.env.PATH || process.env.Path || '').split(path.delimiter)) {
+    if (path.isAbsolute(dir) && fs.existsSync(path.join(dir, name))) return path.join(dir, name);
+  }
+  return null;
+}
+const GIT = findGit();
+
+function run(cwd, args, overrides) {
+  // Environment form instead of -c: it also works for names that contain "=".
+  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1', GIT_CONFIG_COUNT: String(overrides.length) };
+  overrides.forEach(([key, value], i) => {
+    env['GIT_CONFIG_KEY_' + i] = key;
+    env['GIT_CONFIG_VALUE_' + i] = value;
+  });
   return new Promise((resolve, reject) => {
-    execFile('git', args, { cwd, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+    if (!GIT) return reject(new Error('git not found on PATH'));
+    execFile(GIT, args, { cwd, env, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
       if (err) reject(err);
       else resolve(stdout);
     });
   });
 }
 
+const SAFE = [
+  ['core.fsmonitor', 'false'],
+  ['core.hooksPath', require('os').devNull],
+  ['protocol.ext.allow', 'never'],
+];
+
+// Turn off filters defined by the repo itself. The user's own global filters (e.g. Git LFS) stay.
+async function filterOverrides(cwd) {
+  const fields = (await run(cwd, ['config', '--list', '--show-scope', '--name-only', '--includes', '-z'], SAFE)).split('\0');
+  const names = new Set();
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    if (fields[i] !== 'local' && fields[i] !== 'worktree') continue;
+    const m = fields[i + 1].match(/^filter\.([\s\S]+)\.(clean|smudge|process|required)$/);
+    if (m) names.add(m[1]);
+  }
+  return [...names].flatMap((n) => [['filter.' + n + '.clean', ''], ['filter.' + n + '.smudge', ''], ['filter.' + n + '.process', ''], ['filter.' + n + '.required', 'false']]);
+}
+
+async function git(cwd, args) {
+  return run(cwd, args, [...SAFE, ...(await filterOverrides(cwd))]);
+}
+
 async function readGitChanges(root) {
   if (!fs.existsSync(path.join(root, '.git'))) return [];
   const [porcelain, diff] = await Promise.all([
-    git(root, ['status', '--porcelain', '-uall']),
-    git(root, ['diff', 'HEAD', '--']).catch(() => '')
+    git(root, ['status', '--porcelain', '-uall', '--ignore-submodules=all']),
+    git(root, ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', 'HEAD', '--']).catch(() => '')
   ]);
   const status = {};
   for (const line of porcelain.split('\n')) {
